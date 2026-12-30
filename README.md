@@ -5,10 +5,20 @@
 This repository contains the official code for the project **"Emotion control in MusicGen via Activation Steering"**.
 The project implements a lightweight framework to control high-level emotional attributes (e.g., "Happy" vs "Sad") in **MusicGen** using **Activation Steering**, eliminating the need for expensive fine-tuning.
 
+**Main result:** in a blind listening test, listeners rated the steered tracks as clearly happier or sadder than the originals (see [Results](#-results)).
+
+Full write-up: [report (PDF)](report_federici_fornetti.pdf)
+
+**Who did what**
+
+- **Tommaso Federici:** steering pipeline, from the extraction of the vectors to their injection during generation, including the multi-block strategy and the decay of the steering strength.
+- **Lucia Fornetti:** prompt datasets, CLAP evaluation and blind listening test.
+- **Together:** analysis of the results and report.
+
 ## 🎵 Key Features
 
 * **Zero Fine-Tuning:** Emotional control is performed entirely at inference time by injecting steering vectors into the model's internal activations.
-* **Multi-Block Strategy:** We employ an innovative approach that injects distinct vectors into specific Transformer blocks to separately control rhythmic features (Mid-Block, Layer 12) and timbral features (Deep-Block, Layer 30).
+* **Multi-Block Strategy:** We inject distinct vectors into specific Transformer blocks to separately control rhythmic features (Mid-Block, vector from Layer 12) and timbral features (Deep-Block, vector from Layer 27).
 * **Alpha Decay:** Implementation of a steering coefficient decay mechanism ($\gamma = 0.998$) to maintain audio structural coherence and prevent artifacts.
 
 ## 🧠 Methodology in Brief
@@ -20,14 +30,23 @@ The system intervenes directly on the residual stream of the Transformer during 
 
 The steering intensity decays over time according to the formula $\alpha(t) = \alpha_0 \cdot \gamma^t$ to ensure natural transitions and prevent signal saturation.
 
+## 📊 Results
+
+**Blind listening test.** 43 listeners classified 15 shuffled tracks (5 pieces, each in original, happy and sad versions) as happy (+1), neutral (0) or sad (-1).
+
+| Version | Average score | Change from original |
+|---|---:|---:|
+| Original | 0.098 | |
+| Steered towards happy | 0.474 | +0.377 |
+| Steered towards sad | -0.409 | -0.507 |
+
+**CLAP score.** On 20 neutral prompts, the automatic valence score moved by +0.23 with happy steering and by -0.13 with sad steering: same direction, weaker effect than the one people heard.
+
+The five pieces in the listening test were selected among the best generated examples, so the test shows what the method can do rather than its average behavior.
+
 ## 🎧 Audio Samples
 
-To evaluate the quality of the steering, you can listen to the generated audio samples:
-
-* **Repository:** Examples used for the *blind listening test* (Original/Happy/Sad triplets) are available locally in the folder [`server_blind_evaluation/blind_evaluation_test_audio/`](server_blind_evaluation/blind_evaluation_test_audio/).
-* **Google Drive:** Or at the following link:
-    👉 **[LISTEN TO SAMPLES HERE (Google Drive)](https://drive.google.com/drive/folders/1CyR_g8qNG2x98fzPSFNg0Jg23TOs1SDC?usp=sharing)**
-
+The original, happy and sad versions used in the blind listening test are in [`server_blind_evaluation/blind_evaluation_test_audio/`](server_blind_evaluation/blind_evaluation_test_audio/).
 
 ## 📂 Repository Structure
 
@@ -47,4 +66,4 @@ The easiest way to test the framework is using the provided notebook:
 1.  Open `Emotion_Control_ActivationSteering_demo_code_colab.ipynb` (Google Colab with a T4 GPU is recommended).
 2.  Install the required dependencies (run the first cell).
 3.  Load the pre-computed vectors from `data/vectors/steering_vectors.pt` or run the extraction phase on your own prompts.
-4.  Run the generation by modifying the `steering_strength` parameter (positive values for "Happy", negative values for "Sad").
+4.  Run the generation after setting the steering strength of each block in `ALPHA_CONF` and its decay in `DECAY_FACTOR`.
